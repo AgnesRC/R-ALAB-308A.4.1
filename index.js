@@ -130,8 +130,9 @@ breedSelect.addEventListener("change", async (e) => {
   });
 
   const catData = await selectedBreed.data;
-  const breedInfo = catData[0].breeds[0];
-  console.log(breedInfo);
+    const breedInfo = catData[0].breeds[0];
+    console.log(breedInfo);
+
 
   catData.forEach((cat) => {
     const imgUrl = cat.url;
@@ -158,51 +159,56 @@ breedSelect.addEventListener("change", async (e) => {
  * - As an added challenge, try to do this on your own without referencing the lesson material.
  */
 
+const body = document.body;
+
 function duration() {
-  axios.interceptors.request.use(request => {
+  axios.interceptors.request.use((request) => {
     request.metadata = request.metadata || {};
     request.metadata.startTime = new Date().getTime();
 
-    progressBar.style.width = '0%';
-    
-    const body = document.getElementsByTagName("body")
+    progressBar.style.width = "0%";
     body.style.cursor = "progress";
 
     return request;
   });
-  
+
   axios.interceptors.response.use(
     (response) => {
-        response.config.metadata.endTime = new Date().getTime();
-        response.durationInMS = response.config.metadata.endTime - response.config.metadata.startTime;
-        return response;
+      response.config.metadata.endTime = new Date().getTime();
+      response.durationInMS =
+        response.config.metadata.endTime - response.config.metadata.startTime;
+
+      body.style.cursor = "default";
+
+      return response;
     },
     (error) => {
-        error.config.metadata.endTime = new Date().getTime();
-        error.durationInMS = error.config.metadata.endTime - error.config.metadata.startTime;
-        throw error;
-  });
-
-    function updateProgress(event) {
-      console.log(event);
-
-      const percentCompleted = Math.round(event.loaded/100);
-      progressBar.style.width = `${percentCompleted}%`;
-      console.log(`Download progress: ${percentCompleted}%`);
+      error.config.metadata.endTime = new Date().getTime();
+      error.durationInMS =
+        error.config.metadata.endTime - error.config.metadata.startTime;
+      throw error;
     }
+  );
+
+  function updateProgress(event) {
+    console.log(event);
+
+    const percentCompleted = Math.round(event.loaded / 100);
+    progressBar.style.width = `${percentCompleted}%`;
+    console.log(`Download progress: ${percentCompleted}%`);
+  }
 
   (async () => {
     const url = `https://api.thecatapi.com/v1/images/search?limit=10&breed_ids=${breedSelect.value}&api_key=${API_KEY}`,
-  
-   response = await axios({
-    method: "get",
-    url: url,
-    onDownloadProgress: updateProgress,
-   });
+      response = await axios({
+        method: "get",
+        url: url,
+        onDownloadProgress: updateProgress,
+      });
 
     console.log(`Request took ${response.durationInMS} milliseconds.`);
   })();
-};
+}
 
 /**
  * 6. Next, we'll create a progress bar to indicate the request is in progress.
@@ -239,8 +245,47 @@ function duration() {
  */
 
 export async function favourite(imgId) {
-  // your code here
-};
+  const subId = "user-123"
+  
+  const response = await axios.get(
+      `https://api.thecatapi.com/v1/favourites?limit=20&sub_id=${subId}&order=DESC`,
+    {
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": `${API_KEY}`,
+      },
+    }
+  );
+  const favourites = response.data;
+
+  const selectedFavourite = favourites.find(fav => fav.image_id === imgId);
+
+  if (selectedFavourite) {
+    await axios.delete(
+      `https://api.thecatapi.com/v1/favourites/${selectedFavourite.id}`,
+      {
+        headers: {
+          "x-api-key": API_KEY,
+        },
+      });
+    console.log(`Unfavourited image ID: ${imgId}`);
+  } else {
+    await axios.post(
+      "https://api.thecatapi.com/v1/favourites",
+      {
+        image_id: imgId,
+        sub_id: `${subId}`,
+      },
+      {
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": API_KEY,
+        },
+      });
+    console.log(`Favourited image ID: ${imgId}`);
+  }
+}
+
 
 /**
  * 9. Test your favourite() function by creating a getFavourites() function.
@@ -252,10 +297,39 @@ export async function favourite(imgId) {
  *    repeat yourself in this section.
  */
 
-/** 
+getFavouritesBtn.addEventListener("click", getFavourites)
+
+async function getFavourites() {
+  const subId = "user-123"
+  const response = await axios.get(
+    `https://api.thecatapi.com/v1/favourites?sub_id=${subId}&limit=100`,
+  {
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": `${API_KEY}`,
+    },
+  });
+
+  const carousel = document.getElementById("carouselInner");
+  carousel.innerHTML = "";
+
+  const favourites = response.data;
+  console.log(favourites);
+
+  favourites.forEach(fav => {
+    const imgUrl = fav.image.url;
+    const imgId = fav.image_id;
+
+      const item = createCarouselItem(imgUrl, imgId);
+      appendCarousel(item);
+      infoDump.innerHTML = "These are your favorite cats!";
+  }
+  )};
+
+/**
  * * 10. Test your site, thoroughly!
  * - What happens when you try to load the Malayan breed?
  *  - If this is working, good job! If not, look for the reason why and fix it!
  * - Test other breeds as well. Not every breed has the same data available, so
- *   your code should account for this. 
+ *   your code should account for this.
  */
